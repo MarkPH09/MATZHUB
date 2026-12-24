@@ -1,0 +1,1216 @@
+-[[
+    GEORGE UI
+    Created by MATZ
+    Floating Dock Edition
+    Pink & White Theme
+    Custom Keybind Edition
+    Smooth Animation
+]]
+
+-- SERVICES
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+
+local Player = Players.LocalPlayer
+
+-- CONFIGURATION
+local ToggleKey = Enum.KeyCode.N
+local WaitingForKeybind = false
+local KeybindButton = nil
+local DockKeyLabel = nil
+
+-- THEME
+local Theme = {
+    Background = Color3.fromRGB(255, 250, 252),
+    Panel = Color3.fromRGB(255, 241, 247),
+    Button = Color3.fromRGB(255, 232, 241),
+    Hover = Color3.fromRGB(250, 205, 222),
+    Border = Color3.fromRGB(239, 186, 207),
+    Text = Color3.fromRGB(82, 48, 65),
+    Muted = Color3.fromRGB(164, 119, 139),
+    Accent = Color3.fromRGB(220, 105, 155),
+    White = Color3.fromRGB(255, 255, 255)
+}
+
+-- GUI PARENT
+local GUIParent = CoreGui
+
+if typeof(gethui) == "function" then
+    local success, result = pcall(gethui)
+
+    if success and result then
+        GUIParent = result
+    end
+end
+
+-- REMOVE OLD UI
+local OldNames = {
+    "GeorgeUI",
+    "MatzHub",
+    "MatzMatteBlackHub"
+}
+
+for _, name in ipairs(OldNames) do
+    local old = GUIParent:FindFirstChild(name)
+
+    if old then
+        old:Destroy()
+    end
+end
+
+-- GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "GeorgeUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.DisplayOrder = 999
+ScreenGui.Parent = GUIParent
+
+-- INSTANCE CREATOR
+local function Create(class, properties, parent)
+    local object = Instance.new(class)
+
+    for property, value in pairs(properties or {}) do
+        object[property] = value
+    end
+
+    object.Parent = parent
+    return object
+end
+
+local function Corner(parent, radius)
+    return Create("UICorner", {
+        CornerRadius = UDim.new(0, radius or 10)
+    }, parent)
+end
+
+local function Outline(parent, color, thickness)
+    return Create("UIStroke", {
+        Color = color or Theme.Border,
+        Thickness = thickness or 1,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    }, parent)
+end
+
+local function Tween(object, duration, properties, style)
+    local animation = TweenService:Create(
+        object,
+        TweenInfo.new(
+            duration,
+            style or Enum.EasingStyle.Quint,
+            Enum.EasingDirection.Out
+        ),
+        properties
+    )
+
+    animation:Play()
+    return animation
+end
+
+-- ROOT / FLOATING STAGE
+local Stage = Create("CanvasGroup", {
+    Name = "GeorgeStage",
+    Size = UDim2.fromOffset(630, 430),
+    Position = UDim2.new(0.5, -315, 0.5, -215),
+    BackgroundTransparency = 1,
+    GroupTransparency = 0,
+    BorderSizePixel = 0,
+    Visible = false
+}, ScreenGui)
+
+local StageScale = Create("UIScale", {
+    Scale = 0.94
+}, Stage)
+
+-- ANIMATION SETTINGS
+local IsAnimating = false
+
+local OpenInfo = TweenInfo.new(
+    0.42,
+    Enum.EasingStyle.Quint,
+    Enum.EasingDirection.Out
+)
+
+local CloseInfo = TweenInfo.new(
+    0.27,
+    Enum.EasingStyle.Quint,
+    Enum.EasingDirection.In
+)
+
+-- FLOATING DOCK
+local Dock = Create("Frame", {
+    Name = "FloatingDock",
+    Position = UDim2.fromOffset(0, 62),
+    Size = UDim2.fromOffset(70, 305),
+    BackgroundColor3 = Theme.White,
+    BorderSizePixel = 0
+}, Stage)
+
+Corner(Dock, 22)
+Outline(Dock, Theme.Border, 1.2)
+
+-- DOCK LOGO
+local Logo = Create("Frame", {
+    Position = UDim2.fromOffset(13, 13),
+    Size = UDim2.fromOffset(44, 44),
+    BackgroundColor3 = Theme.Accent,
+    BorderSizePixel = 0
+}, Dock)
+
+Corner(Logo, 15)
+
+Create("UIGradient", {
+    Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(245, 165, 195)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(205, 88, 143))
+    }),
+    Rotation = 45
+}, Logo)
+
+Create("TextLabel", {
+    Size = UDim2.fromScale(1, 1),
+    BackgroundTransparency = 1,
+    Text = "G",
+    TextColor3 = Theme.White,
+    TextSize = 23,
+    Font = Enum.Font.GothamBold
+}, Logo)
+
+-- DOCK DIVIDER
+Create("Frame", {
+    Position = UDim2.fromOffset(17, 69),
+    Size = UDim2.fromOffset(36, 1),
+    BackgroundColor3 = Theme.Border,
+    BorderSizePixel = 0
+}, Dock)
+
+-- DOCK BRAND
+Create("TextLabel", {
+    Position = UDim2.fromOffset(4, 76),
+    Size = UDim2.new(1, -8, 0, 15),
+    BackgroundTransparency = 1,
+    Text = "GEORGE",
+    TextColor3 = Theme.Muted,
+    TextSize = 8,
+    Font = Enum.Font.GothamBold
+}, Dock)
+
+-- MAIN CONTENT PANEL
+local Panel = Create("Frame", {
+    Name = "ContentPanel",
+    Position = UDim2.fromOffset(85, 0),
+    Size = UDim2.fromOffset(545, 430),
+    BackgroundColor3 = Theme.Background,
+    BorderSizePixel = 0,
+    Visible = true
+}, Stage)
+
+Corner(Panel, 19)
+Outline(Panel, Theme.Border, 1.2)
+
+-- PANEL HEADER
+local Header = Create("Frame", {
+    Size = UDim2.new(1, 0, 0, 66),
+    BackgroundColor3 = Theme.Panel,
+    BorderSizePixel = 0
+}, Panel)
+
+Corner(Header, 18)
+
+-- HEADER TITLE
+local PageTitle = Create("TextLabel", {
+    Position = UDim2.fromOffset(21, 12),
+    Size = UDim2.new(1, -150, 0, 24),
+    BackgroundTransparency = 1,
+    Text = "HOME",
+    TextColor3 = Theme.Text,
+    TextSize = 17,
+    Font = Enum.Font.GothamBold,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, Header)
+
+local PageSubtitle = Create("TextLabel", {
+    Position = UDim2.fromOffset(22, 37),
+    Size = UDim2.new(1, -150, 0, 17),
+    BackgroundTransparency = 1,
+    Text = "Welcome to GEORGE",
+    TextColor3 = Theme.Muted,
+    TextSize = 10,
+    Font = Enum.Font.Gotham,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, Header)
+
+-- MINIMIZE PANEL
+local Minimize = Create("TextButton", {
+    Position = UDim2.new(1, -83, 0, 17),
+    Size = UDim2.fromOffset(29, 29),
+    BackgroundColor3 = Theme.Button,
+    Text = "–",
+    TextColor3 = Theme.Text,
+    TextSize = 19,
+    Font = Enum.Font.GothamBold,
+    AutoButtonColor = false
+}, Header)
+
+Corner(Minimize, 9)
+
+-- CLOSE
+local Close = Create("TextButton", {
+    Position = UDim2.new(1, -43, 0, 17),
+    Size = UDim2.fromOffset(29, 29),
+    BackgroundColor3 = Theme.Button,
+    Text = "×",
+    TextColor3 = Theme.Accent,
+    TextSize = 18,
+    Font = Enum.Font.GothamBold,
+    AutoButtonColor = false
+}, Header)
+
+Corner(Close, 9)
+
+-- PAGE CONTAINER
+local PageHolder = Create("CanvasGroup", {
+    Name = "PageHolder",
+    Position = UDim2.fromOffset(20, 82),
+    Size = UDim2.new(1, -40, 1, -132),
+    BackgroundTransparency = 1,
+    GroupTransparency = 0,
+    BorderSizePixel = 0,
+    ClipsDescendants = true
+}, Panel)
+
+-- FOOTER
+local Footer = Create("TextLabel", {
+    Position = UDim2.new(0, 20, 1, -34),
+    Size = UDim2.new(1, -40, 0, 20),
+    BackgroundTransparency = 1,
+    Text = "GEORGE / READY",
+    TextColor3 = Theme.Muted,
+    TextSize = 9,
+    Font = Enum.Font.GothamMedium,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, Panel)
+
+local function SetStatus(text, color)
+    Footer.Text = "GEORGE / " .. string.upper(text)
+    Footer.TextColor3 = color or Theme.Muted
+end
+
+-- OPEN ANIMATION
+local function OpenUI()
+    if IsAnimating or Stage.Visible then
+        return
+    end
+
+    IsAnimating = true
+
+    local target = Stage.Position
+
+    Stage.Visible = true
+
+    Stage.Position = UDim2.new(
+        target.X.Scale,
+        target.X.Offset,
+        target.Y.Scale,
+        target.Y.Offset + 16
+    )
+
+    Stage.GroupTransparency = 1
+    StageScale.Scale = 0.94
+
+    local move = TweenService:Create(
+        Stage,
+        OpenInfo,
+        {
+            Position = target,
+            GroupTransparency = 0
+        }
+    )
+
+    local scale = TweenService:Create(
+        StageScale,
+        OpenInfo,
+        {
+            Scale = 1
+        }
+    )
+
+    move:Play()
+    scale:Play()
+
+    task.spawn(function()
+        scale.Completed:Wait()
+        IsAnimating = false
+    end)
+end
+
+-- CLOSE ANIMATION
+local function CloseUI()
+    if IsAnimating or not Stage.Visible then
+        return
+    end
+
+    IsAnimating = true
+
+    local target = Stage.Position
+
+    local move = TweenService:Create(
+        Stage,
+        CloseInfo,
+        {
+            Position = UDim2.new(
+                target.X.Scale,
+                target.X.Offset,
+                target.Y.Scale,
+                target.Y.Offset + 14
+            ),
+            GroupTransparency = 1
+        }
+    )
+
+    local scale = TweenService:Create(
+        StageScale,
+        CloseInfo,
+        {
+            Scale = 0.94
+        }
+    )
+
+    move:Play()
+    scale:Play()
+
+    task.spawn(function()
+        scale.Completed:Wait()
+
+        Stage.Visible = false
+        Stage.Position = target
+        Stage.GroupTransparency = 0
+        StageScale.Scale = 1
+
+        IsAnimating = false
+    end)
+end
+
+local function ToggleUI()
+    if IsAnimating then
+        return
+    end
+
+    if Stage.Visible then
+        CloseUI()
+    else
+        OpenUI()
+    end
+end
+
+-- BUTTON CREATOR
+local function CreateButton(parent, name, callback)
+    local Button = Create("TextButton", {
+        Name = name,
+        Size = UDim2.new(1, 0, 0, 38),
+        BackgroundColor3 = Theme.White,
+        Text = "",
+        AutoButtonColor = false
+    }, parent)
+
+    Corner(Button, 10)
+    Outline(Button, Theme.Border)
+
+    Create("TextLabel", {
+        Position = UDim2.fromOffset(13, 0),
+        Size = UDim2.new(1, -38, 1, 0),
+        BackgroundTransparency = 1,
+        Text = name,
+        TextColor3 = Theme.Text,
+        TextSize = 11,
+        Font = Enum.Font.GothamMedium,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, Button)
+
+    Create("TextLabel", {
+        Position = UDim2.new(1, -28, 0, 0),
+        Size = UDim2.fromOffset(18, 38),
+        BackgroundTransparency = 1,
+        Text = "›",
+        TextColor3 = Theme.Accent,
+        TextSize = 18,
+        Font = Enum.Font.Gotham
+    }, Button)
+
+    Button.MouseEnter:Connect(function()
+        Tween(Button, 0.16, {
+            BackgroundColor3 = Theme.Button
+        })
+    end)
+
+    Button.MouseLeave:Connect(function()
+        Tween(Button, 0.16, {
+            BackgroundColor3 = Theme.White
+        })
+    end)
+
+    Button.MouseButton1Click:Connect(callback)
+
+    return Button
+end
+
+-- HEADING
+local function CreateHeading(text, parent, position)
+    return Create("TextLabel", {
+        Position = position or UDim2.fromOffset(0, 0),
+        Size = UDim2.new(1, 0, 0, 27),
+        BackgroundTransparency = 1,
+        Text = text,
+        TextColor3 = Theme.Text,
+        TextSize = 16,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, parent)
+end
+
+local function CreateSection(text, parent, position)
+    return Create("TextLabel", {
+        Position = position or UDim2.fromOffset(0, 0),
+        Size = UDim2.new(1, 0, 0, 19),
+        BackgroundTransparency = 1,
+        Text = text,
+        TextColor3 = Theme.Accent,
+        TextSize = 9,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, parent)
+end
+
+-- LIST CREATOR
+local function CreateList(parent, position, size)
+    local List = Create("ScrollingFrame", {
+        Position = position,
+        Size = size,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ScrollBarThickness = 3,
+        ScrollBarImageColor3 = Theme.Accent,
+        CanvasSize = UDim2.fromOffset(0, 0)
+    }, parent)
+
+    local Layout = Create("UIListLayout", {
+        Padding = UDim.new(0, 7),
+        SortOrder = Enum.SortOrder.LayoutOrder
+    }, List)
+
+    Layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        List.CanvasSize = UDim2.fromOffset(
+            0,
+            Layout.AbsoluteContentSize.Y + 8
+        )
+    end)
+
+    return List
+end
+
+-- PAGE TRANSITION
+local function ClearPage()
+    for _, child in ipairs(PageHolder:GetChildren()) do
+        child:Destroy()
+    end
+end
+
+local function AnimatePage()
+    PageHolder.GroupTransparency = 1
+
+    TweenService:Create(
+        PageHolder,
+        TweenInfo.new(
+            0.22,
+            Enum.EasingStyle.Quint,
+            Enum.EasingDirection.Out
+        ),
+        {
+            GroupTransparency = 0
+        }
+    ):Play()
+end
+
+-- LOADER
+-- Review third-party scripts before running remote source code.
+
+local function LoadRemote(name, url)
+    SetStatus("LOADING " .. name, Theme.Accent)
+
+    task.spawn(function()
+        local success, errorMessage = pcall(function()
+            local source = game:HttpGet(url)
+
+            assert(
+                type(source) == "string" and #source > 0,
+                "Empty script response"
+            )
+
+            local compiler = loadstring
+
+            assert(
+                type(compiler) == "function",
+                "loadstring unavailable"
+            )
+
+            local executable, compileError = compiler(source)
+
+            assert(executable, compileError or "Compile failed")
+
+            executable()
+        end)
+
+        if success then
+            SetStatus("LOADED " .. name, Theme.Accent)
+        else
+            SetStatus("ERROR " .. name, Color3.fromRGB(190, 75, 105))
+            warn("[GEORGE UI] " .. name .. ": " .. tostring(errorMessage))
+        end
+    end)
+end
+
+-- HOME PAGE
+local function HomePage()
+    ClearPage()
+
+    CreateHeading("Welcome George", PageHolder)
+
+    Create("TextLabel", {
+        Position = UDim2.fromOffset(0, 36),
+        Size = UDim2.new(1, 0, 0, 42),
+        BackgroundTransparency = 1,
+        Text = "A custom floating interface.\nDesigned by MATZ.",
+        TextColor3 = Theme.Muted,
+        TextSize = 11,
+        Font = Enum.Font.Gotham,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, PageHolder)
+
+    -- WELCOME STRIP
+    local Welcome = Create("Frame", {
+        Position = UDim2.fromOffset(0, 93),
+        Size = UDim2.new(1, 0, 0, 92),
+        BackgroundColor3 = Theme.Panel,
+        BorderSizePixel = 0
+    }, PageHolder)
+
+    Corner(Welcome, 14)
+    Outline(Welcome)
+
+    Create("TextLabel", {
+        Position = UDim2.fromOffset(16, 12),
+        Size = UDim2.new(1, -32, 0, 25),
+        BackgroundTransparency = 1,
+        Text = "GEORGE'S UI",
+        TextColor3 = Theme.Accent,
+        TextSize = 16,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, Welcome)
+
+    Create("TextLabel", {
+        Position = UDim2.fromOffset(16, 42),
+        Size = UDim2.new(1, -32, 0, 35),
+        BackgroundTransparency = 1,
+        Text = "Pink & White Edition  •  Created by MATZ",
+        TextColor3 = Theme.Muted,
+        TextSize = 10,
+        Font = Enum.Font.Gotham,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, Welcome)
+
+    CreateSection(
+        "QUICK ACCESS",
+        PageHolder,
+        UDim2.fromOffset(0, 208)
+    )
+
+    Create("TextLabel", {
+        Position = UDim2.fromOffset(0, 235),
+        Size = UDim2.new(1, 0, 0, 35),
+        BackgroundTransparency = 1,
+        Text = "Use the floating dock to switch between pages.",
+        TextColor3 = Theme.Muted,
+        TextSize = 11,
+        Font = Enum.Font.Gotham,
+        TextWrapped = true,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, PageHolder)
+
+    AnimatePage()
+end
+
+-- MAIN PAGE
+local function MainPage()
+    ClearPage()
+
+    CreateHeading("Main Scripts", PageHolder)
+
+    CreateSection(
+        "AVAILABLE",
+        PageHolder,
+        UDim2.fromOffset(0, 35)
+    )
+
+    local ScriptList = CreateList(
+        PageHolder,
+        UDim2.fromOffset(0, 60),
+        UDim2.new(1, 0, 0, 50)
+    )
+
+    CreateButton(ScriptList, "Infinite Yield", function()
+        LoadRemote(
+            "Infinite Yield",
+            "https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"
+        )
+    end)
+
+    -- WALKSPEED
+    CreateSection(
+        "PLAYER SETTINGS",
+        PageHolder,
+        UDim2.fromOffset(0, 130)
+    )
+
+    local SliderFrame = Create("Frame", {
+        Position = UDim2.fromOffset(0, 157),
+        Size = UDim2.new(1, 0, 0, 105),
+        BackgroundColor3 = Theme.Panel,
+        BorderSizePixel = 0
+    }, PageHolder)
+
+    Corner(SliderFrame, 12)
+    Outline(SliderFrame)
+
+    Create("TextLabel", {
+        Position = UDim2.fromOffset(14, 12),
+        Size = UDim2.new(1, -100, 0, 22),
+        BackgroundTransparency = 1,
+        Text = "Walkspeed Slider",
+        TextColor3 = Theme.Text,
+        TextSize = 11,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, SliderFrame)
+
+    local speed = 16
+
+    local ValueLabel = Create("TextLabel", {
+        Position = UDim2.new(1, -85, 0, 12),
+        Size = UDim2.fromOffset(70, 22),
+        BackgroundTransparency = 1,
+        Text = "16 Speed",
+        TextColor3 = Theme.Accent,
+        TextSize = 10,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Right
+    }, SliderFrame)
+
+    local Bar = Create("TextButton", {
+        Position = UDim2.fromOffset(14, 65),
+        Size = UDim2.new(1, -28, 0, 7),
+        BackgroundColor3 = Theme.Border,
+        Text = "",
+        AutoButtonColor = false
+    }, SliderFrame)
+
+    Corner(Bar, 5)
+
+    local Fill = Create("Frame", {
+        Size = UDim2.new(speed / 250, 0, 1, 0),
+        BackgroundColor3 = Theme.Accent,
+        BorderSizePixel = 0
+    }, Bar)
+
+    Corner(Fill, 5)
+
+    local draggingSlider = false
+
+    local function SetSpeed(value)
+        speed = math.clamp(
+            math.floor(value / 10 + 0.5) * 10,
+            0,
+            250
+        )
+
+        ValueLabel.Text = speed .. " Speed"
+
+        Tween(Fill, 0.1, {
+            Size = UDim2.new(speed / 250, 0, 1, 0)
+        })
+
+        local character = Player.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+        if humanoid then
+            humanoid.WalkSpeed = speed
+            SetStatus("WALKSPEED " .. speed, Theme.Accent)
+        else
+            SetStatus("CHARACTER NOT FOUND")
+        end
+    end
+
+    local function UpdateSlider(input)
+        local percentage = math.clamp(
+            (input.Position.X - Bar.AbsolutePosition.X) /
+            Bar.AbsoluteSize.X,
+            0,
+            1
+        )
+
+        SetSpeed(percentage * 250)
+    end
+
+    Bar.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+
+            draggingSlider = true
+            UpdateSlider(input)
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(input)
+        if draggingSlider then
+            if input.UserInputType == Enum.UserInputType.MouseMovement
+                or input.UserInputType == Enum.UserInputType.Touch then
+
+                UpdateSlider(input)
+            end
+        end
+    end)
+
+    UIS.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+
+            draggingSlider = false
+        end
+    end)
+
+    AnimatePage()
+end
+
+-- UNIVERSAL PAGE
+local function UniversalPage()
+    ClearPage()
+
+    CreateHeading("Universal Scripts", PageHolder)
+
+    local Search = Create("TextBox", {
+        Position = UDim2.fromOffset(0, 38),
+        Size = UDim2.new(1, 0, 0, 35),
+        BackgroundColor3 = Theme.Panel,
+        BorderSizePixel = 0,
+        PlaceholderText = "Search scripts...",
+        PlaceholderColor3 = Theme.Muted,
+        Text = "",
+        TextColor3 = Theme.Text,
+        TextSize = 11,
+        Font = Enum.Font.Gotham,
+        ClearTextOnFocus = false
+    }, PageHolder)
+
+    Corner(Search, 10)
+    Outline(Search)
+
+    local List = CreateList(
+        PageHolder,
+        UDim2.fromOffset(0, 84),
+        UDim2.new(1, 0, 1, -84)
+    )
+
+    local function AddUniversal(name, url)
+        CreateButton(List, name, function()
+            LoadRemote(name, url)
+        end)
+    end
+
+    AddUniversal(
+        "SystemBroken",
+        "https://rawscripts.net/raw/Ragdoll-Engine-BEST-SCRIPT-WORKING-SystemBroken-7544"
+    )
+
+    AddUniversal(
+    "Illusion",
+    "https://raw.githubusercontent.com/miraclegoddd/SorenJecho-/refs/heads/main/ILLUSION%20JECHO"
+)
+
+    AddUniversal(
+        "Empty Tools",
+        "https://raw.githubusercontent.com/likelysmith/EmptyTools/main/script"
+    )
+
+    AddUniversal(
+        "Gab Emote Script",
+        "https://raw.githubusercontent.com/fearthedorks/GABONTOP2.0/refs/heads/main/main.lua"
+    )
+
+    AddUniversal(
+        "Ava Changer",
+        "https://raw.githubusercontent.com/fearthedorks/AvaChanger/refs/heads/main/main.lua"
+    )
+
+    AddUniversal(
+        "Gravity",
+        "https://raw.githubusercontent.com/miraclegoddd/SorenJecho-/refs/heads/main/jecho%20float%20gravity"
+    )
+
+    AddUniversal(
+        "Orbit",
+        "https://raw.githubusercontent.com/miraclegoddd/SorenJecho-/refs/heads/main/sorenjechoORBIT.lua"
+    )
+
+    AddUniversal(
+        "Novoline",
+        "https://gitlab.com/PrismSoftworks/novoline/-/raw/main/public/novoline.lua"
+    )
+
+    AddUniversal(
+        "AK ADMIN",
+        "https://absent.wtf/AKADMIN.lua"
+    )
+
+AddUniversal(
+    "Nemesis",
+    "https://usenms.xyz/"
+)
+
+AddUniversal(
+    "ANTIBANG",
+    "https://github.com/user-attachments/files/17906041/anti.bang.txt"
+)
+    Search:GetPropertyChangedSignal("Text"):Connect(function()
+        local query = Search.Text:lower()
+
+        for _, object in ipairs(List:GetChildren()) do
+            if object:IsA("TextButton") then
+                object.Visible =
+                    object.Name:lower():find(query, 1, true) ~= nil
+            end
+        end
+    end)
+
+    AnimatePage()
+end
+
+-- SETTINGS PAGE
+local function SettingsPage()
+    ClearPage()
+
+    CreateHeading("Settings", PageHolder)
+
+    CreateSection(
+        "INTERFACE",
+        PageHolder,
+        UDim2.fromOffset(0, 40)
+    )
+
+    local KeyCard = Create("Frame", {
+        Position = UDim2.fromOffset(0, 70),
+        Size = UDim2.new(1, 0, 0, 70),
+        BackgroundColor3 = Theme.Panel,
+        BorderSizePixel = 0
+    }, PageHolder)
+
+    Corner(KeyCard, 12)
+    Outline(KeyCard)
+
+    -- KEYBIND TITLE
+    Create("TextLabel", {
+        Position = UDim2.fromOffset(14, 10),
+        Size = UDim2.new(1, -100, 0, 20),
+        BackgroundTransparency = 1,
+        Text = "Toggle Interface",
+        TextColor3 = Theme.Text,
+        TextSize = 11,
+        Font = Enum.Font.GothamMedium,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, KeyCard)
+
+    -- CUSTOM KEYBIND BUTTON
+    KeybindButton = Create("TextButton", {
+        Position = UDim2.new(1, -75, 0, 15),
+        Size = UDim2.fromOffset(58, 34),
+        BackgroundColor3 = Theme.Button,
+        Text = ToggleKey.Name,
+        TextColor3 = Theme.White,
+        TextSize = 11,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false
+    }, KeyCard)
+
+    Corner(KeybindButton, 6)
+    Outline(KeybindButton, Theme.Border)
+
+    KeybindButton.MouseEnter:Connect(function()
+        Tween(KeybindButton, 0.15, {
+            BackgroundColor3 = Theme.Hover
+        })
+    end)
+
+    KeybindButton.MouseLeave:Connect(function()
+        Tween(KeybindButton, 0.15, {
+            BackgroundColor3 = Theme.Button
+        })
+    end)
+
+    KeybindButton.MouseButton1Click:Connect(function()
+        WaitingForKeybind = true
+        KeybindButton.Text = "..."
+
+        SetStatus("PRESS ANY KEY - ESC TO CANCEL", Theme.Accent)
+    end)
+
+    -- KEYBIND DESCRIPTION
+    Create("TextLabel", {
+        Position = UDim2.fromOffset(14, 38),
+        Size = UDim2.new(1, -25, 0, 20),
+        BackgroundTransparency = 1,
+        Text = "Click the key button to change your toggle key.",
+        TextColor3 = Theme.Muted,
+        TextSize = 9,
+        Font = Enum.Font.Gotham,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, KeyCard)
+
+    -- RESET POSITION
+    local Reset = CreateButton(PageHolder, "Reset Window Position", function()
+        Stage.Position = UDim2.new(0.5, -315, 0.5, -215)
+        SetStatus("POSITION RESET", Theme.Accent)
+    end)
+
+    Reset.Position = UDim2.fromOffset(0, 160)
+
+    AnimatePage()
+end
+
+-- DOCK NAVIGATION
+local SelectedTab = nil
+local DockButtons = {}
+
+local function SelectPage(name, callback)
+    SelectedTab = name
+
+    Panel.Visible = true
+    Minimize.Text = "–"
+
+    PageTitle.Text = string.upper(name)
+    PageSubtitle.Text = "GEORGE / " .. string.upper(name)
+
+    for tabName, button in pairs(DockButtons) do
+        local selected = tabName == name
+
+        Tween(button, 0.15, {
+            BackgroundColor3 = selected and Theme.Accent or Theme.White
+        })
+
+        local icon = button:FindFirstChild("Icon")
+
+        if icon then
+            icon.TextColor3 = selected and Theme.White or Theme.Accent
+        end
+    end
+
+    SetStatus(name .. " PAGE")
+    callback()
+end
+
+local function CreateDockButton(name, icon, position, callback)
+    local Button = Create("TextButton", {
+        Name = name,
+        Position = UDim2.fromOffset(11, position),
+        Size = UDim2.fromOffset(48, 45),
+        BackgroundColor3 = Theme.White,
+        Text = "",
+        AutoButtonColor = false
+    }, Dock)
+
+    Corner(Button, 14)
+
+    local Icon = Create("TextLabel", {
+        Name = "Icon",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Text = icon,
+        TextColor3 = Theme.Accent,
+        TextSize = 20,
+        Font = Enum.Font.GothamBold
+    }, Button)
+
+    Button.MouseEnter:Connect(function()
+        if SelectedTab ~= name then
+            Tween(Button, 0.14, {
+                BackgroundColor3 = Theme.Button
+            })
+        end
+    end)
+
+    Button.MouseLeave:Connect(function()
+        if SelectedTab ~= name then
+            Tween(Button, 0.14, {
+                BackgroundColor3 = Theme.White
+            })
+        end
+    end)
+
+    Button.MouseButton1Click:Connect(function()
+        SelectPage(name, callback)
+    end)
+
+    DockButtons[name] = Button
+
+    return Button
+end
+
+CreateDockButton("Home", "⌂", 99, HomePage)
+CreateDockButton("Main", "✦", 151, MainPage)
+CreateDockButton("Universal", "◎", 203, UniversalPage)
+CreateDockButton("Settings", "⚙", 255, SettingsPage)
+
+-- DOCK FOOTER
+DockKeyLabel = Create("TextLabel", {
+    Position = UDim2.new(0, 0, 1, -27),
+    Size = UDim2.new(1, 0, 0, 17),
+    BackgroundTransparency = 1,
+    Text = ToggleKey.Name .. " KEY",
+    TextColor3 = Theme.Muted,
+    TextSize = 8,
+    Font = Enum.Font.GothamBold
+}, Dock)
+
+-- MINIMIZE PANEL
+local PanelMinimized = false
+
+Minimize.MouseButton1Click:Connect(function()
+    PanelMinimized = not PanelMinimized
+
+    if PanelMinimized then
+        Panel.Visible = false
+        Minimize.Text = "+"
+    else
+        Panel.Visible = true
+        Minimize.Text = "–"
+    end
+end)
+
+-- CLOSE INTERFACE
+Close.MouseButton1Click:Connect(function()
+    CloseUI()
+end)
+
+-- CUSTOM KEYBIND SYSTEM
+UIS.InputBegan:Connect(function(input, gameProcessed)
+
+    -- WAIT FOR NEW KEY
+    if WaitingForKeybind then
+
+        if input.UserInputType == Enum.UserInputType.Keyboard
+            and input.KeyCode ~= Enum.KeyCode.Unknown then
+
+            -- CANCEL WITH ESCAPE
+            if input.KeyCode == Enum.KeyCode.Escape then
+                WaitingForKeybind = false
+
+                if KeybindButton and KeybindButton.Parent then
+                    KeybindButton.Text = ToggleKey.Name
+                end
+
+                SetStatus("KEYBIND CANCELLED", Theme.Muted)
+                return
+            end
+
+            -- SET NEW KEY
+            ToggleKey = input.KeyCode
+            WaitingForKeybind = false
+
+            -- UPDATE SETTINGS BUTTON
+            if KeybindButton and KeybindButton.Parent then
+                KeybindButton.Text = ToggleKey.Name
+            end
+
+            -- UPDATE DOCK FOOTER
+            if DockKeyLabel and DockKeyLabel.Parent then
+                DockKeyLabel.Text = ToggleKey.Name .. " KEY"
+            end
+
+            SetStatus(
+                "KEYBIND SET: " .. ToggleKey.Name,
+                Theme.Accent
+            )
+        end
+
+        return
+    end
+
+    -- NORMAL TOGGLE
+    if gameProcessed then
+        return
+    end
+
+    if UIS:GetFocusedTextBox() then
+        return
+    end
+
+    if input.UserInputType == Enum.UserInputType.Keyboard
+        and input.KeyCode == ToggleKey then
+
+        ToggleUI()
+    end
+
+end)
+
+-- DRAG SYSTEM
+local Dragging = false
+local DragStart
+local StartPosition
+
+local function BeginDrag(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        Dragging = true
+        DragStart = input.Position
+        StartPosition = Stage.Position
+    end
+end
+
+local function EndDrag(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        Dragging = false
+    end
+end
+
+Header.InputBegan:Connect(BeginDrag)
+Dock.InputBegan:Connect(BeginDrag)
+
+UIS.InputEnded:Connect(EndDrag)
+
+UIS.InputChanged:Connect(function(input)
+    if Dragging then
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch then
+
+            local delta = input.Position - DragStart
+
+            Stage.Position = UDim2.new(
+                StartPosition.X.Scale,
+                StartPosition.X.Offset + delta.X,
+                StartPosition.Y.Scale,
+                StartPosition.Y.Offset + delta.Y
+            )
+        end
+    end
+end)
+
+-- INITIALIZE
+SelectPage("Home", HomePage)
+
+OpenUI()
+
+print("GEORGE UI - FLOATING DOCK EDITION LOADED")
+print("Press " .. ToggleKey.Name .. " to open or close GEORGE.")
